@@ -49,7 +49,9 @@ const Navbar = (props) => {
             <Link to="/about" className={`thq-body-small thq-link ${location.pathname === '/about' ? 'active' : ''}`}>
               {props.link5}
             </Link>
-            <span className="thq-body-small thq-link">{props.link6}</span>
+            <Link to="/contact" className={`thq-body-small thq-link ${location.pathname === '/contact' ? 'active' : ''}`}>
+              {props.link6}
+            </Link>
           </nav>
         </div>
         <div 
@@ -134,7 +136,13 @@ const Navbar = (props) => {
               >
                 {props.link5}
               </Link>
-              <span className="thq-body-small thq-link">{props.link6}</span>
+              <Link 
+                to="/contact" 
+                className={`thq-body-small thq-link ${location.pathname === '/contact' ? 'active' : ''}`}
+                onClick={handleMobileLinkClick}
+              >
+                {props.link6}
+              </Link>
             </nav>
           </div>
         </div>
