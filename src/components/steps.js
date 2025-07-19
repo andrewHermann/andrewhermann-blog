@@ -11,17 +11,17 @@ const Steps = (props) => {
         <div className="steps-container2 thq-grid-2">
           <div className="steps-section-header">
             <h2 className="thq-heading-2">
-              Discover the Power of Our Products
+              My Approach to Organizational Transformation
             </h2>
             <p className="thq-body-large">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-              Suspendisse varius enim in eros elementum tristique. Duis cursus,
-              mi quis viverra ornare, eros dolor interdum nulla, ut commodo diam
-              libero vitae erat.
+              I follow a proven methodology that combines strategic thinking,
+              data-driven insights, and innovative technology solutions
+              to deliver measurable results for organizations
+              across public and private sectors.
             </p>
             <div className="steps-actions">
               <button className="thq-button-animated thq-button-filled steps-button">
-                <span className="thq-body-small">Main action</span>
+                <span className="thq-body-small">View Methodology</span>
               </button>
             </div>
           </div>
@@ -63,13 +63,13 @@ const Steps = (props) => {
 
 Steps.defaultProps = {
   step1Title: 'Explore My Portfolio',
-  step4Title: 'Get in Touch',
+  step4Title: 'Professional Background',
   step2Title: 'Discover Current Initiatives',
   step3Title: 'Connect Complex Systems',
   step1Description:
     'Browse through a collection of my past projects and initiatives to gain insights into my expertise and capabilities.',
   step4Description:
-    'Reach out to discuss collaboration opportunities or to inquire about how my skills can benefit your organization.',
+    'View my professional background, education, and career progression in strategic leadership, technology innovation, and public administration.',
   step3Description:
     'Understand how I leverage data-driven decision-making and applied artificial intelligence to create high-impact, scalable solutions for complex systems.',
   step2Description:
