@@ -147,6 +147,7 @@ const Robot = () => {
       // Start the idle animation by default
       if (actions.Idle) {
         actions.Idle.setLoop(THREE.LoopRepeat).play();
+        actions.Idle.timeScale = 2; // 2x speed
         setCurrentAnimation('Idle');
         console.log('Playing Idle animation on loop');
       }
@@ -166,7 +167,7 @@ const Robot = () => {
             // Set up reverse playback
             actions.Pose.reset();
             actions.Pose.setLoop(THREE.LoopOnce);
-            actions.Pose.timeScale = -1; // Reverse playback
+            actions.Pose.timeScale = -2; // Reverse playback 2x speed
             actions.Pose.time = actions.Pose.getClip().duration; // Start from the end
             actions.Pose.play();
           } else if (isPlayingPose && isPlayingReverse) {
@@ -177,10 +178,11 @@ const Robot = () => {
             setCurrentAnimation('Idle');
             
             // Reset and transition to Idle
-            actions.Pose.timeScale = 1; // Reset timescale
+            actions.Pose.timeScale = 2; // 2x speed
             actions.Pose.fadeOut(0.3);
             if (actions.Idle) {
               actions.Idle.reset().fadeIn(0.3).play();
+            actions.Idle.timeScale = 2; // 2x speed
             }
           }
         }
@@ -208,7 +210,7 @@ const Robot = () => {
       }
       
       // Reset timescale and play forward
-      actions.Pose.timeScale = 1;
+      actions.Pose.timeScale = 2; // 2x speed
       actions.Pose.setLoop(THREE.LoopOnce).reset().fadeIn(0.3).play();
     }
   };
