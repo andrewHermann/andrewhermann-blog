@@ -46,6 +46,8 @@ const Robot = () => {
       // Apply strategic coloring with white body
       scene.traverse((child) => {
         if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
         }
         if (child.isMesh && child.material) {
           console.log('Mesh:', child.name, 'Material:', child.material.name);
@@ -348,6 +350,20 @@ const Robot = () => {
         position={[0, 12, 15]}
         intensity={1.8}
         color="#ffffff"
+        castShadow={false}
+      />
+      {/* Red directional light from top front */}
+      <directionalLight
+        position={[0, 15, 10]}
+        intensity={1.5}
+        color="#ff4444"
+        castShadow={false}
+      />
+      {/* Red directional light from top back */}
+      <directionalLight
+        position={[0, 15, -10]}
+        intensity={1.5}
+        color="#ff4444"
         castShadow={false}
       />
       <primitive object={scene} />
