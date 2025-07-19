@@ -328,7 +328,8 @@ const Robot = () => {
   });
 
   return (
-    <group ref={group} onClick={handleClick}>
+    <>
+      {/* Stationary lights - do not rotate with the model */}
       {/* Bright blue directional light from top left */}
       <directionalLight
         position={[-10, 10, 5]}
@@ -366,8 +367,12 @@ const Robot = () => {
         color="#ff4444"
         castShadow={false}
       />
-      <primitive object={scene} />
-    </group>
+      
+      {/* Rotating group - only contains the robot model */}
+      <group ref={group} onClick={handleClick}>
+        <primitive object={scene} />
+      </group>
+    </>
   );
 };
 
