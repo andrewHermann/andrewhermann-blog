@@ -45,6 +45,10 @@ const Robot = () => {
       
       // Apply strategic coloring with white body
       scene.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
         if (child.isMesh && child.material) {
           console.log('Mesh:', child.name, 'Material:', child.material.name);
           
@@ -325,22 +329,41 @@ const Robot = () => {
 
   return (
     <group ref={group} onClick={handleClick}>
-      {/* Add top directional light for better illumination */}
+      {/* Bright blue directional light from top left */}
       <directionalLight
-        position={[0, 10, 5]}
-        intensity={1.5}
-        color="#ffff00"
-        castShadow={false}
+        position={[-10, 10, 5]}
+        intensity={2.0}
+        color="#0088ff"
+        castShadow={true}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-far={50}
+        shadow-camera-left={-20}
+        shadow-camera-right={20}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-20}
       />
-      {/* Add ambient light for overall brightness */}
-      <ambientLight intensity={0.4} color="#fffacd" />
-      {/* Add a subtle fill light from the side */}
+      {/* Bright blue directional light from top right */}
       <directionalLight
-        position={[5, 2, 5]}
-        intensity={0.8}
-        color="#fff8dc"
-        castShadow={false}
+        position={[10, 10, 5]}
+        intensity={2.0}
+        color="#0088ff"
+        castShadow={true}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-far={50}
+        shadow-camera-left={-20}
+        shadow-camera-right={20}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-20}
       />
+      {/* Ambient light for base illumination */}
+      <ambientLight intensity={0.3} color="#ffffff" />
+      {/* Ground plane to receive shadows */}
+      <mesh position={[0, -5, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={true}>
+        <planeGeometry args={[50, 50]} />
+        <shadowMaterial opacity={0.3} />
+      </mesh>
       <primitive object={scene} />
     </group>
   );
