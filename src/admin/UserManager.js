@@ -23,14 +23,11 @@ const UserManager = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await apiRequest(API_ENDPOINTS.ADMIN_USERS);
-      if (response) {
-        // apiRequest already returns JSON data
-        setUsers(response);
-      } else {
-        setError('Failed to load users');
-      }
+      const data = await apiRequest(API_ENDPOINTS.ADMIN_USERS);
+      setUsers(data);
+      setError('');
     } catch (err) {
+      console.log('Error loading users:', err);
       setError('Connection error: ' + err.message);
     } finally {
       setLoading(false);
@@ -40,12 +37,12 @@ const UserManager = () => {
   const deleteUser = async (id) => {
     if (window.confirm('Are you sure you want to delete this user?')) {
       try {
-        const response = await apiRequest(`${API_ENDPOINTS.ADMIN_USERS}/${id}`, { method: 'DELETE' });
-        if (response) {
-          setSuccess('User deleted successfully!');
-          fetchUsers();
-        }
+        await apiRequest(`${API_ENDPOINTS.ADMIN_USERS}/${id}`, { method: 'DELETE' });
+        setSuccess('User deleted successfully!');
+        fetchUsers();
+        setError('');
       } catch (err) {
+        console.log('Error deleting user:', err);
         setError('Connection error: ' + err.message);
       }
     }
@@ -77,7 +74,7 @@ const UserManager = () => {
     }
 
     try {
-      const response = await apiRequest(API_ENDPOINTS.CHANGE_PASSWORD, {
+      const data = await apiRequest(API_ENDPOINTS.CHANGE_PASSWORD, {
         method: 'POST',
         body: JSON.stringify({
           currentPassword: passwordData.currentPassword,
@@ -85,18 +82,14 @@ const UserManager = () => {
         }),
       });
 
-      if (response) {
-        setSuccess('Password changed successfully!');
-        setPasswordData({
-          currentPassword: '',
-          newPassword: '',
-          confirmPassword: ''
-        });
-      } else {
-        // apiRequest already returns JSON data
-        setError(data.error || 'Failed to change password');
-      }
+      setSuccess('Password changed successfully!');
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
     } catch (err) {
+      console.log('Error changing password:', err);
       setError('Connection error: ' + err.message);
     } finally {
       setPasswordLoading(false);
