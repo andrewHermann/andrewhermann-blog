@@ -89,7 +89,7 @@ const Blog = () => {
           </p>
         </div>
         
-        <div className="content-main">
+        <div className="page-content-wrapper">
           {loading ? (
             <div className="loading-message">
               <p>Loading posts...</p>
