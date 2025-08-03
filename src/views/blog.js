@@ -5,7 +5,6 @@ import Footer from '../components/footer'
 import PageFloatingRobot from '../components/PageFloatingRobot'
 import SEO from '../components/seo'
 import { API_ENDPOINTS, apiRequest } from '../config/api'
-import './blog.css'
 
 const Blog = () => {
   const [posts, setPosts] = useState([])
@@ -90,55 +89,56 @@ const Blog = () => {
           </p>
         </div>
         
-        <div className="content-main">
+        <div className="page-content-wrapper">
           {loading ? (
-            <div className="blog-loading">
+            <div className="loading-message">
               <p>Loading posts...</p>
             </div>
           ) : error ? (
-            <div className="blog-error">
+            <div className="empty-state">
               <p>{error}</p>
             </div>
           ) : posts.length === 0 ? (
-            <div className="blog-empty section-card">
+            <div className="section-card">
               <h2>Articles Coming Soon</h2>
               <p>I'm preparing thoughtful content about strategic leadership, AI innovation, and organizational transformation. Stay tuned for expert insights and practical guidance on modern business challenges.</p>
             </div>
           ) : (
-            <div className="blog-posts-grid">
+            <div className="card-grid-compact">
               {posts.map((post) => (
-                <article key={post.id} className="section-card blog-post-card">
+                <article key={post.id} className="section-card blog-card">
                   {post.featured_image && (
                     <img 
                       src={post.featured_image} 
                       alt={post.title}
-                      className="blog-post-image"
+                      className="blog-image"
                     />
                   )}
-                  <div className="blog-post-content">
-                    <div className="blog-post-meta">
-                      <time dateTime={post.created_at}>
+                  
+                  <div className="blog-content">
+                    <div className="blog-meta">
+                      <time dateTime={post.created_at} className="date-cell">
                         {formatDate(post.created_at)}
                       </time>
                       {post.category && (
-                        <span className="blog-post-category">{post.category}</span>
+                        <span className="status-badge">{post.category}</span>
                       )}
                     </div>
-                    <h2 className="blog-post-title">
+                    <h2 className="blog-title">
                       <Link to={`/blog/${post.slug}`}>{post.title}</Link>
                     </h2>
-                    <p className="blog-post-excerpt">{post.excerpt}</p>
+                    <p className="blog-excerpt">{post.excerpt}</p>
                     {post.tags && (
-                      <div className="blog-post-tags">
+                      <div className="blog-tags">
                         {post.tags.split(',').map((tag, index) => (
-                          <span key={index} className="blog-post-tag">
+                          <span key={index} className="symbol-badge">
                             {tag.trim()}
                           </span>
                         ))}
                       </div>
                     )}
-                    <div className="blog-post-footer">
-                      <Link to={`/blog/${post.slug}`} className="blog-post-link">
+                    <div className="blog-footer">
+                      <Link to={`/blog/${post.slug}`} className="btn btn-outline btn-sm">
                         Read More →
                       </Link>
                     </div>

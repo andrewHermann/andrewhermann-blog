@@ -4,7 +4,6 @@ import { Helmet } from 'react-helmet'
 import Navbar from '../components/navbar'
 import Footer from '../components/footer'
 import PageFloatingRobot from '../components/PageFloatingRobot'
-import './markets.css'
 
 const Markets = () => {
   const [cryptoPrices, setCryptoPrices] = useState([])
@@ -237,7 +236,7 @@ const Markets = () => {
           </p>
         </div>
 
-        <div className="content-main card-grid-wide">
+        <div className="card-grid-wide">
           <div className="section-card">
             <h2>Cryptocurrencies</h2>
             {cryptoLoading ? (
@@ -263,7 +262,7 @@ const Markets = () => {
                           <div className="symbol-badge">{crypto.symbol.toUpperCase()}</div>
                         </td>
                         <td>
-                          <div className="price-cell">{formatPrice(crypto.current_price)}</div>
+                          <div className="item-title">{formatPrice(crypto.current_price)}</div>
                         </td>
                         <td>
                           <span className={`change-badge ${getChangeClass(crypto.price_change_percentage_24h)}`}>
@@ -303,7 +302,7 @@ const Markets = () => {
                           <div className="symbol-badge">{metal.symbol}</div>
                         </td>
                         <td>
-                          <div className="price-cell">{formatPrice(metal.price)}</div>
+                          <div className="item-title">{formatPrice(metal.price)}</div>
                         </td>
                         <td>
                           <span className={`change-badge ${metal.changeClass}`}>
