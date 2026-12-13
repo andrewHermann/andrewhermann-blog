@@ -25,6 +25,7 @@
     "react-router-dom": "^6.30.0",
     "react-scroll-parallax": "^3.4.5",
     "recharts": "^3.8.1",
+    "rehype-sanitize": "^6.0.0",
     "serve": "^14.2.4",
     "sqlite3": "^5.1.7",
     "three": "^0.178.0",

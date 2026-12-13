@@ -19,6 +19,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import MDEditor from '@uiw/react-md-editor';
+import rehypeSanitize from 'rehype-sanitize';
 import { API_ENDPOINTS, apiRequest } from '../config/api';
 import './PostEditor.css';
 
@@ -202,6 +203,9 @@ const PostEditor = () => {
                     onChange={(value) => setPost((prev) => ({ ...prev, content: value || '' }))}
                     height={500}
                     preview="live"
+                    // The preview renders raw HTML (rehype-raw); sanitize it so post HTML
+                    // can't inject iframes, meta refreshes or scripts into the admin UI.
+                    previewOptions={{ rehypePlugins: [[rehypeSanitize]] }}
                   />
                 </div>
               </div>
