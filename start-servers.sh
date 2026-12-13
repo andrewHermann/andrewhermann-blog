@@ -17,7 +17,7 @@ pkill -f "node.*server.js" 2>/dev/null || true
 pkill -f "serve -s build" 2>/dev/null || true
 
 # Start backend server
-echo "Starting backend server on port ${BACKEND_PORT:-3001}..."
+echo "Starting backend server on port ${PORT:-${BACKEND_PORT:-5001}}..."
 cd "${PROJECT_PATH:-$(dirname "$0")}"
 nohup node backend/server.js > backend.log 2>&1 &
 BACKEND_PID=$!
