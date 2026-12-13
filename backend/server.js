@@ -517,6 +517,20 @@ app.post('/api/admin/users', adminLimiter, requireXRequestedWith, requireCsrfTok
   );
 });
 
+// SQL condition, true for a row that may lose admin rights: it is not an admin, or at
+// least one other admin exists. Evaluated inside the same UPDATE/DELETE statement.
+const NOT_LAST_ADMIN_SQL = "(role <> 'admin' OR (SELECT COUNT(*) FROM admin_users WHERE role = 'admin') > 1)";
+
+// After a guarded UPDATE/DELETE changed nothing: 404 if the user does not exist,
+// otherwise the last-admin guard refused it.
+const explainUnchangedUser = (id, res, lastAdminMessage) => {
+  db.get('SELECT id FROM admin_users WHERE id = ?', [id], (err, user) => {
+    if (err) return res.status(500).json({ error: 'Database error' });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.status(400).json({ error: lastAdminMessage });
+  });
+};
+
 app.put('/api/admin/users/:id', adminLimiter, requireXRequestedWith, requireCsrfToken, requireAdmin, (req, res) => {
   const { id } = req.params;
   const { username, email, role } = req.body || {};
@@ -532,86 +546,42 @@ app.put('/api/admin/users/:id', adminLimiter, requireXRequestedWith, requireCsrf
     return res.status(400).json({ error: 'Invalid role' });
   }
 
-  db.get('SELECT role FROM admin_users WHERE id = ?', [id], (err, existing) => {
-    if (err) {
-      return res.status(500).json({ error: 'Database error' });
-    }
-    if (!existing) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    const applyUpdate = () => {
-      // A role change bumps session_version, which ends that user's open sessions.
-      db.run(
-        `UPDATE admin_users SET username = ?, email = ?, role = ?,
-           session_version = session_version + (CASE WHEN role = ? THEN 0 ELSE 1 END),
-           updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
-        [username, email || null, role, role, id],
-        function (updateErr) {
-          if (updateErr) {
-            if (updateErr.code === 'SQLITE_CONSTRAINT') {
-              return res.status(400).json({ error: 'Username or email already exists' });
-            }
-            return res.status(500).json({ error: 'Database error' });
-          }
-          if (this.changes === 0) {
-            return res.status(404).json({ error: 'User not found' });
-          }
-          res.json({ message: 'User updated successfully' });
+  // The last-admin guard is part of the UPDATE's WHERE clause, so the check and the
+  // change happen in one atomic statement: two concurrent demotions cannot both pass.
+  // A role change bumps session_version, which ends that user's open sessions.
+  db.run(
+    `UPDATE admin_users SET username = ?, email = ?, role = ?,
+       session_version = session_version + (CASE WHEN role = ? THEN 0 ELSE 1 END),
+       updated_at = CURRENT_TIMESTAMP
+     WHERE id = ? AND (? = 'admin' OR ${NOT_LAST_ADMIN_SQL})`,
+    [username, email || null, role, role, id, role],
+    function (updateErr) {
+      if (updateErr) {
+        if (updateErr.code === 'SQLITE_CONSTRAINT') {
+          return res.status(400).json({ error: 'Username or email already exists' });
         }
-      );
-    };
-
-    if (existing.role !== 'admin' || role === 'admin') {
-      return applyUpdate();
-    }
-    // Demoting an admin: refuse if it is the last one, or nobody could manage users.
-    db.get("SELECT COUNT(*) AS count FROM admin_users WHERE role = 'admin'", (countErr, result) => {
-      if (countErr) {
         return res.status(500).json({ error: 'Database error' });
       }
-      if (result.count <= 1) {
-        return res.status(400).json({ error: 'Cannot remove the admin role from the last admin user' });
+      if (this.changes > 0) {
+        return res.json({ message: 'User updated successfully' });
       }
-      applyUpdate();
-    });
-  });
+      explainUnchangedUser(id, res, 'Cannot remove the admin role from the last admin user');
+    }
+  );
 });
 
 app.delete('/api/admin/users/:id', adminLimiter, requireXRequestedWith, requireCsrfToken, requireAdmin, (req, res) => {
   const { id } = req.params;
-  
-  db.get('SELECT COUNT(*) as count FROM admin_users WHERE role = "admin"', (err, result) => {
+
+  // Same atomic last-admin guard as for role changes.
+  db.run(`DELETE FROM admin_users WHERE id = ? AND ${NOT_LAST_ADMIN_SQL}`, [id], function (err) {
     if (err) {
       return res.status(500).json({ error: 'Database error' });
     }
-    
-    if (result.count <= 1) {
-      db.get('SELECT role FROM admin_users WHERE id = ?', [id], (err, user) => {
-        if (err) {
-          return res.status(500).json({ error: 'Database error' });
-        }
-        if (user && user.role === 'admin') {
-          return res.status(400).json({ error: 'Cannot delete the last admin user' });
-        }
-        deleteUser();
-      });
-    } else {
-      deleteUser();
+    if (this.changes > 0) {
+      return res.json({ message: 'User deleted successfully' });
     }
-    
-    function deleteUser() {
-      db.run('DELETE FROM admin_users WHERE id = ?', [id], function (err) {
-        if (err) {
-          return res.status(500).json({ error: 'Database error' });
-        }
-        if (this.changes === 0) {
-          return res.status(404).json({ error: 'User not found' });
-        }
-        res.json({ message: 'User deleted successfully' });
-      });
-    }
+    explainUnchangedUser(id, res, 'Cannot delete the last admin user');
   });
 });
 
