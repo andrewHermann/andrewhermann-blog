@@ -10,7 +10,7 @@
     "@uiw/react-md-editor": "^4.2.6",
     "bcrypt": "^6.0.0",
     "body-parser": "^2.2.0",
-    "connect-sqlite3": "^0.9.16",
+    "connect-sqlite3": "^0.9.18",
     "cors": "^2.8.6",
     "dotenv": "^16.4.7",
     "express": "^5.3.0",
@@ -27,7 +27,7 @@
     "recharts": "^3.8.1",
     "rehype-sanitize": "^6.0.0",
     "serve": "^14.2.4",
-    "sqlite3": "^5.1.7",
+    "sqlite3": "^6.0.1",
     "three": "^0.187.0",
     "ua-parser-js": "^2.0.9"
   },
@@ -85,7 +85,10 @@
     "compression": "^1.8.2",
     "shell-quote": "^1.8.5",
     "websocket-driver": "^0.8.3",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "connect-sqlite3": {
+      "sqlite3": "$sqlite3"
+    }
   },
   "jest": {
     "collectCoverageFrom": [
