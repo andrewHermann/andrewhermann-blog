@@ -16,6 +16,15 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Bundle minor/patch bumps into one PR per dependency type each week; majors and
+    # security updates still arrive as individual PRs so they can be judged on their own.
+    groups:
+      production-minor-patch:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      development-minor-patch:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
 
   # Enable security updates for GitHub Actions
   - package-ecosystem: "github-actions"
@@ -27,3 +36,6 @@ updates:
     labels:
       - "github-actions"
       - "dependencies"
+    groups:
+      github-actions:
+        patterns: ["*"]
