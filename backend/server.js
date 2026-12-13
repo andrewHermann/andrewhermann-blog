@@ -17,7 +17,7 @@
  */
 
 
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 if (!process.env.SESSION_SECRET) {
   console.error('FATAL: SESSION_SECRET environment variable is not set.');
