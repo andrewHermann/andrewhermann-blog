@@ -736,17 +736,28 @@ app.post('/api/admin/change-password', loginLimiter, requireXRequestedWith, requ
     }
 
     const newPasswordHash = bcrypt.hashSync(newPassword, 10);
-    const newVersion = (user.session_version || 0) + 1;
 
-    // Bumping session_version logs out this user's other sessions; this one is kept.
-    db.run('UPDATE admin_users SET password_hash = ?, session_version = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-      [newPasswordHash, newVersion, userId], function (updateErr) {
+    // One atomic statement: increment session_version (logs out this user's other
+    // sessions) and read the new value back for this session, which is kept.
+    // `password_hash = ?` makes it compare-and-swap: if another request changed the
+    // password since it was verified above, nothing is updated and this one fails.
+    db.get(
+      `UPDATE admin_users
+         SET password_hash = ?, session_version = session_version + 1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND password_hash = ?
+       RETURNING session_version`,
+      [newPasswordHash, userId, user.password_hash],
+      (updateErr, updated) => {
         if (updateErr) {
           return res.status(500).json({ error: 'Database error' });
         }
-        req.session.sessionVersion = newVersion;
+        if (!updated) {
+          return res.status(409).json({ error: 'Password was changed by another session; please log in again' });
+        }
+        req.session.sessionVersion = updated.session_version;
         res.json({ message: 'Password changed successfully' });
-      });
+      }
+    );
   });
 });
 
