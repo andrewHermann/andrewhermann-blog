@@ -78,7 +78,7 @@ npm run seo:sitemap    # Regenerate sitemap
 
 ## Production Infrastructure
 
-- **Server:** `andrew@192.168.178.44` (home server, 2005 IBM IntelliStation Z Pro)
+- **Server:** `andrew@192.168.50.44` (home server, 2005 IBM IntelliStation Z Pro)
 - **Domain:** `andrew.cloudhopper.ch` (Cloudflare CDN + SSL)
 - **App path:** `/var/www/andrew/andrewhermann`
 - **Process manager:** PM2 — `frontend` (id 0), `backend-api` (id 1)
@@ -86,15 +86,15 @@ npm run seo:sitemap    # Regenerate sitemap
 
 ### Deploy commands (run in sequence, only when instructed):
 ```bash
-ssh andrew@192.168.178.44 "cd /var/www/andrew/andrewhermann && git pull && npm install && npm run seo:sitemap && npm run build 2>&1"
-ssh andrew@192.168.178.44 "pm2 restart frontend"
+ssh andrew@192.168.50.44 "cd /var/www/andrew/andrewhermann && git pull && npm install && npm run seo:sitemap && npm run build 2>&1"
+ssh andrew@192.168.50.44 "pm2 restart frontend"
 ```
 `npm install` keeps server dependencies in sync with package.json (required when new packages are added).
 `npm run seo:sitemap` runs before the build on the server — the server has `blog.db` available, so the sitemap is always regenerated with current blog posts and today's `lastmod` dates before the static files are compiled.
 
 If backend code changed (routes, DB schema), also restart the backend:
 ```bash
-ssh andrew@192.168.178.44 "pm2 restart backend-api"
+ssh andrew@192.168.50.44 "pm2 restart backend-api"
 ```
 
 There is no CI/CD pipeline. Deploys are always triggered manually.
