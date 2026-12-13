@@ -25,6 +25,8 @@ if (!process.env.SESSION_SECRET) {
 }
 
 const crypto = require('crypto');
+const net = require('net');
+const { AsyncLocalStorage } = require('async_hooks');
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcrypt');
@@ -38,8 +40,39 @@ const UAParser = require('ua-parser-js');
 const app = express();
 const PORT = process.env.PORT || process.env.BACKEND_PORT || 5001;
 
-// Trust the local proxy so req.secure reflects the original protocol (HTTPS via the reverse proxy)
-app.set('trust proxy', 1);
+// Trust forwarded protocol headers only from loopback.
+app.set('trust proxy', 'loopback');
+
+// Client IP resolution.
+// Only trust client address headers from a validated loopback proxy.
+const LOOPBACK_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const stripV4Mapped = (ip) => (ip.startsWith('::ffff:') && net.isIPv4(ip.slice(7)) ? ip.slice(7) : ip);
+
+const getClientIp = (req) => {
+  const peer = req.socket.remoteAddress || '';
+  if (LOOPBACK_PEERS.has(peer)) {
+    const cf = (req.get('cf-connecting-ip') || '').trim();
+    if (cf && net.isIP(cf)) return stripV4Mapped(cf);
+  }
+  return stripV4Mapped(peer);
+};
+
+const isViaCdn = (req) =>
+  LOOPBACK_PEERS.has(req.socket.remoteAddress || '') && net.isIP((req.get('cf-connecting-ip') || '').trim()) !== 0;
+
+// IPv6 clients usually control a whole /64, so bucket them per /64 rather than per address.
+const ipv6Prefix64 = (ip) => {
+  const [head, tail] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+};
+
+const rateLimitKey = (req) => {
+  const ip = getClientIp(req);
+  return net.isIPv6(ip) ? ipv6Prefix64(ip) : ip;
+};
 
 // Rate limiters
 const loginLimiter = rateLimit({
@@ -48,6 +81,7 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many login attempts. Please try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
 });
 
 const adminLimiter = rateLimit({
@@ -56,6 +90,7 @@ const adminLimiter = rateLimit({
   message: { error: 'Too many requests. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
 });
 
 const publicLimiter = rateLimit({
@@ -63,6 +98,7 @@ const publicLimiter = rateLimit({
   max: 200,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
 });
 
 // Middleware
@@ -98,6 +134,12 @@ app.use(session({
   }
 }));
 
+// Per-request context, so a throw inside a sqlite callback can answer 500 for the request
+// that caused it instead of killing the process (see guardDbCallback below). Registered
+// after the session middleware: route handlers run synchronously inside this context.
+const requestContext = new AsyncLocalStorage();
+app.use((req, res, next) => requestContext.run({ req, res }, next));
+
 // CSRF defense-in-depth: require custom header on all state-changing admin requests.
 // Primary protection is sameSite=strict on the session cookie; this is an extra layer.
 const requireXRequestedWith = (req, res, next) => {
@@ -119,6 +161,46 @@ const requireCsrfToken = (req, res, next) => {
 
 // Database initialization
 const db = new sqlite3.Database('./blog.db');
+
+// sqlite callbacks run outside Express's error handling: an exception thrown in one would
+// exit the process. Wrap every callback so a throw is logged and answered with a 500.
+// sqlite3 does not carry AsyncLocalStorage context into its callbacks, so the request
+// context is captured when the query is issued and restored around the callback (which
+// also covers queries nested inside callbacks).
+const guardDbCallback = (cb) => {
+  const ctx = requestContext.getStore();
+  return function guardedDbCallback(...args) {
+    try {
+      return ctx ? requestContext.run(ctx, () => cb.apply(this, args)) : cb.apply(this, args);
+    } catch (err) {
+      console.error('Unhandled error in database callback:', err);
+      if (ctx && !ctx.res.headersSent) {
+        ctx.res.status(500).json({ error: 'Internal server error' });
+      }
+    }
+  };
+};
+
+const logDbError = (err) => {
+  if (err) console.error('Database error (no callback):', err.message);
+};
+
+['get', 'all', 'run'].forEach((method) => {
+  const original = db[method];
+  db[method] = function guardedDbMethod(...args) {
+    const last = args.length - 1;
+    if (typeof args[last] === 'function') {
+      args[last] = guardDbCallback(args[last]);
+    } else {
+      // Without a callback sqlite3 emits 'error' on the Database, which is fatal if unhandled.
+      args.push(logDbError);
+    }
+    return original.apply(this, args);
+  };
+});
+db.on('error', (err) => console.error('Database error:', err.message));
+
+const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0;
 
 // Create tables
 db.serialize(() => {
@@ -265,8 +347,12 @@ const requireBlogger = (req, res, next) => {
 
 // Authentication endpoints
 app.post('/api/admin/login', loginLimiter, (req, res) => {
-  const { username, password } = req.body;
-  
+  const { username, password } = req.body || {};
+
+  if (!isNonEmptyString(username) || !isNonEmptyString(password)) {
+    return res.status(400).json({ error: 'Username and password are required' });
+  }
+
   db.get('SELECT * FROM admin_users WHERE username = ?', [username], (err, user) => {
     if (err) {
       return res.status(500).json({ error: 'Database error' });
@@ -335,10 +421,10 @@ app.post('/api/admin/users', adminLimiter, requireXRequestedWith, requireCsrfTok
   if (typeof username !== 'string' || username.length < 3 || username.length > 32 || !/^[a-zA-Z0-9_-]+$/.test(username)) {
     return res.status(400).json({ error: 'Username must be 3–32 alphanumeric characters' });
   }
-  if (password.length < 8) {
+  if (typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
-  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+  if (email && (typeof email !== 'string' ||email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return res.status(400).json({ error: 'Invalid email address' });
   }
 
@@ -475,9 +561,29 @@ app.get('/api/admin/posts/:id', adminLimiter, requireBlogger, (req, res) => {
   });
 });
 
+// Returns an error message for an invalid post body, or null if it is valid.
+const isOptionalString = (v) => v === undefined || v === null || typeof v === 'string';
+const validatePostBody = (body) => {
+  const { title, content, excerpt, slug, published, created_at, updated_at } = body || {};
+  if (!isNonEmptyString(title) || !isNonEmptyString(content) || !isNonEmptyString(slug)) {
+    return 'Title, content and slug are required';
+  }
+  if (!isOptionalString(excerpt) || !isOptionalString(created_at) || !isOptionalString(updated_at)) {
+    return 'Invalid excerpt or date';
+  }
+  if (published !== undefined && ![true, false, 0, 1].includes(published)) {
+    return 'Invalid published flag';
+  }
+  return null;
+};
+
 app.post('/api/admin/posts', adminLimiter, requireXRequestedWith, requireCsrfToken, requireBlogger, (req, res) => {
+  const invalid = validatePostBody(req.body);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
+  }
   const { title, content, excerpt, slug, published, created_at, updated_at } = req.body;
-  
+
   const createdAt = created_at || new Date().toISOString();
   const updatedAt = updated_at || new Date().toISOString();
   
@@ -494,15 +600,26 @@ app.post('/api/admin/posts', adminLimiter, requireXRequestedWith, requireCsrfTok
 
 app.put('/api/admin/posts/:id', adminLimiter, requireXRequestedWith, requireCsrfToken, requireBlogger, (req, res) => {
   const { id } = req.params;
+  const invalid = validatePostBody(req.body);
+  if (invalid) {
+    return res.status(400).json({ error: invalid });
+  }
   const { title, content, excerpt, slug, published, created_at, updated_at } = req.body;
-  
+
   const updatedAtFinal = updated_at || new Date().toISOString();
-  
-  db.run('UPDATE posts SET title = ?, content = ?, excerpt = ?, slug = ?, published = ?, created_at = ?, updated_at = ? WHERE id = ?',
-    [title, content, excerpt, slug, published, created_at, updatedAtFinal, id],
+
+  // An omitted created_at keeps the stored value instead of writing NULL.
+  db.run('UPDATE posts SET title = ?, content = ?, excerpt = ?, slug = ?, published = ?, created_at = COALESCE(?, created_at), updated_at = ? WHERE id = ?',
+    [title, content, excerpt, slug, published, created_at || null, updatedAtFinal, id],
     function (err) {
       if (err) {
+        if (err.code === 'SQLITE_CONSTRAINT') {
+          return res.status(400).json({ error: 'Slug already exists' });
+        }
         return res.status(500).json({ error: 'Database error' });
+      }
+      if (this.changes === 0) {
+        return res.status(404).json({ error: 'Post not found' });
       }
       res.json({ message: 'Post updated successfully' });
     }
@@ -521,9 +638,13 @@ app.delete('/api/admin/posts/:id', adminLimiter, requireXRequestedWith, requireC
 
 // Change password endpoint
 app.post('/api/admin/change-password', loginLimiter, requireXRequestedWith, requireCsrfToken, requireAuth, (req, res) => {
-  const { currentPassword, newPassword } = req.body;
+  const { currentPassword, newPassword } = req.body || {};
   const userId = req.session.userId;
-  
+
+  if (!isNonEmptyString(currentPassword) || !isNonEmptyString(newPassword)) {
+    return res.status(400).json({ error: 'Current and new password are required' });
+  }
+
   db.get('SELECT * FROM admin_users WHERE id = ?', [userId], (err, user) => {
     if (err) {
       return res.status(500).json({ error: 'Database error' });
@@ -690,6 +811,7 @@ const trackingLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
 });
 
 const LOCAL_IPS = new Set(['::1', '127.0.0.1', '::ffff:127.0.0.1']);
@@ -778,7 +900,7 @@ app.use((req, res, next) => {
   const lpath = req.path.toLowerCase();
   const isScanPath = SCAN_PATH_PATTERNS.some(p => lpath.includes(p));
   if (isScanPath) {
-    const ip = (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']?.split(',')[0] || req.ip || '').trim();
+    const ip = getClientIp(req);
     getGeoData(ip).then((geo) => {
       db.run(
         `INSERT INTO scan_attempts (path, method, user_agent, country, asn, org) VALUES (?, ?, ?, ?, ?, ?)`,
@@ -797,7 +919,7 @@ app.post('/api/track', trackingLimiter, (req, res) => {
   const { page, referrer, visitor_id, session_id, language, screen_width, screen_height, timezone } = req.body;
   if (!page) return;
 
-  const ip = (req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']?.split(',')[0] || req.ip || '').trim();
+  const ip = getClientIp(req);
   const rawUa = req.headers['user-agent'] || '';
   const ua = new UAParser(rawUa).getResult();
   const browser = ua.browser.name || 'Unknown';
@@ -809,7 +931,7 @@ app.post('/api/track', trackingLimiter, (req, res) => {
   const secFetchMode = req.headers['sec-fetch-mode'] || null;
   const secFetchDest = req.headers['sec-fetch-dest'] || null;
 
-  const viaCdn = !!req.headers['cf-connecting-ip'];
+  const viaCdn = isViaCdn(req);
 
   getGeoData(ip).then((geo) => {
     const traffic_type = classifyTraffic(rawUa, secFetchSite, secFetchMode, geo.is_hosting, viaCdn);
@@ -1216,6 +1338,15 @@ app.get('/api/admin/analytics/threats', adminLimiter, requireAdmin, (req, res) =
       });
     })
     .catch(() => res.status(500).json({ error: 'Database error' }));
+});
+
+// JSON error handler for errors Express catches (sync throws, rejected promises, body parse errors)
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error('Unhandled route error:', err);
+  if (res.headersSent) return;
+  res.status(status).json({ error: status === 500 ? 'Internal server error' : 'Bad request' });
 });
 
 // Start server
