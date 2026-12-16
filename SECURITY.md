@@ -43,12 +43,6 @@ This project implements the following security measures:
 - Rate limiting: 10 req/15min on login, 100 req/15min on admin endpoints
 - CSRF defense-in-depth: `X-Requested-With` custom header required on all state-changing requests
 
-### Infrastructure Security
-- Nginx reverse proxy with security headers
-- SSL/TLS encryption
-- Fail2ban for intrusion prevention
-- Regular security updates
-
 ### Development Security
 - Dependency vulnerability scanning
 - Code security analysis

@@ -6,7 +6,7 @@
 - The standard sequence is: open a feature branch → make changes → commit → push → wait for instruction to deploy.
 - Before starting any work, check if a feature branch is already open for the current task. If not, create one from `main`.
 - "Push to git" and "deploy" are two separate steps. Do not combine them unless explicitly asked.
-- When asked to deploy, merge the feature branch to `main` first, then use the exact commands in the Deploy section below.
+- Follow the private deployment guide only when the owner explicitly requests a release.
 
 ---
 
@@ -14,7 +14,6 @@
 
 - **GitHub:** `git@github.com:andrewHermann/andrewhermann-blog.git`
 - **Main branch:** `main` — this is what gets deployed to production
-- **Local path:** `/Users/andrewhermann/andrewhermann-blog`
 - Never force-push to `main`. Never amend published commits.
 
 ---
@@ -25,10 +24,7 @@ Start the full dev environment (frontend + backend) with:
 ```bash
 npm run dev
 ```
-This command:
-1. Copies `blog.db` from the production server via SCP
-2. Starts the Express backend on port `3001`
-3. Starts the React frontend via Craco on port `3000`
+Use local test data. Set `BACKEND_PORT=3001` in your local environment and supply a development session secret and admin password. The command starts Express and the React development server together. It never downloads a production database.
 
 The React dev server proxies API requests to `http://localhost:3001` (set in `package.json`).
 
@@ -58,7 +54,6 @@ npm run seo:sitemap    # Regenerate sitemap
 - **Frontend** (`src/`) — React SPA served as static files in production
 - **Backend** (`backend/server.js`) — Express API for admin/blog functionality, runs separately
 - **Database** — SQLite (`blog.db`) for blog posts and sessions; `.db` files are gitignored
-- **PM2** manages both processes in production: `frontend` (id 0), `backend-api` (id 1)
 
 ---
 
@@ -70,34 +65,15 @@ npm run seo:sitemap    # Regenerate sitemap
 - **CORS** — whitelist only: `localhost:3000`, `localhost:5000`, `ADMIN_SERVER_IP:5000`, `andrew.cloudhopper.ch`
 - **Admin access** — restricted to LAN IP defined in `ADMIN_SERVER_IP`
 - **Sessions** — persisted in SQLite (`backend/sessions.db`), also gitignored
-- **`trust proxy`** — set so `req.secure` reflects HTTPS correctly behind Cloudflare/nginx
+- **`trust proxy`** — preserve the loopback trust boundary when handling forwarded headers.
 - **Never expose**, log, or suggest changes to auth logic, session config, rate limits, or CORS without explicit instruction
 - **Database files** (`*.db`, `*.sqlite`, `*.sqlite3`) are gitignored — never commit them
 
 ---
 
-## Production Infrastructure
+## Deployment
 
-- **Server:** `andrew@192.168.50.44` (home server, 2005 IBM IntelliStation Z Pro)
-- **Domain:** `andrew.cloudhopper.ch` (Cloudflare CDN + SSL)
-- **App path:** `/var/www/andrew/andrewhermann`
-- **Process manager:** PM2 — `frontend` (id 0), `backend-api` (id 1)
-- **Reverse proxy:** nginx in front of both processes
-
-### Deploy commands (run in sequence, only when instructed):
-```bash
-ssh andrew@192.168.50.44 "cd /var/www/andrew/andrewhermann && git pull && npm install && npm run seo:sitemap && npm run build 2>&1"
-ssh andrew@192.168.50.44 "pm2 restart frontend"
-```
-`npm install` keeps server dependencies in sync with package.json (required when new packages are added).
-`npm run seo:sitemap` runs before the build on the server — the server has `blog.db` available, so the sitemap is always regenerated with current blog posts and today's `lastmod` dates before the static files are compiled.
-
-If backend code changed (routes, DB schema), also restart the backend:
-```bash
-ssh andrew@192.168.50.44 "pm2 restart backend-api"
-```
-
-There is no CI/CD pipeline. Deploys are always triggered manually.
+Keep hostnames, account names, service definitions, access instructions and release commands in the private operations repository. Public CI builds and tests the project. A merge does not deploy it.
 
 ---
 

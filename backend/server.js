@@ -40,15 +40,11 @@ const UAParser = require('ua-parser-js');
 const app = express();
 const PORT = process.env.PORT || process.env.BACKEND_PORT || 5001;
 
-// Trust forwarding headers (X-Forwarded-Proto/-For) only from the local nginx proxy, so
-// req.secure reflects HTTPS via Cloudflare/nginx. Direct LAN clients on :5001 cannot set them.
+// Accept forwarded protocol headers only from a trusted loopback peer.
 app.set('trust proxy', 'loopback');
 
-// Client IP resolution.
-// nginx (the only loopback peer) accepts Cloudflare ranges only, and Cloudflare overwrites
-// CF-Connecting-IP, so that header is trusted only when the TCP peer is loopback. Any other
-// peer (direct LAN access to :5001) is identified by its socket address; client-supplied
-// X-Forwarded-For / CF-Connecting-IP headers are ignored for it.
+// Only trust the client IP header when the loopback proxy validates its origin
+// and overwrites untrusted values. Use the socket address for all other peers.
 const LOOPBACK_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const stripV4Mapped = (ip) => (ip.startsWith('::ffff:') && net.isIPv4(ip.slice(7)) ? ip.slice(7) : ip);
 
@@ -1004,7 +1000,7 @@ function classifyTraffic(ua, secFetchSite, secFetchMode, isHosting, viaCdn) {
   if (SCANNER_PATTERNS.some(p => uaLower.includes(p))) return 'scanner';
   if (CRAWLER_PATTERNS.some(p => uaLower.includes(p))) return 'crawler';
 
-  // Sec-Fetch headers are stripped by Cloudflare before reaching the origin.
+  // An intermediary may strip Sec-Fetch headers.
   // Only use their absence as a suspicious signal on direct (non-CDN) connections.
   if (!viaCdn && !secFetchSite && !secFetchMode) return 'suspicious';
 

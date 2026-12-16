@@ -82,32 +82,20 @@ Google has only indexed the home, portfolio, and about pages, leaving out blog p
 - ✅ `scripts/regenerate-sitemap.js` - Standalone sitemap generator
 - ✅ `docs/SEO_FIXES_ISSUE_9.md` - This documentation
 
-## Deployment Instructions
+## Sitemap checks
 
-### 1. Server Deployment
+Use a local database containing test posts. Follow the private release guide for any production changes.
+
+### 1. Initial Sitemap Generation
 ```bash
-# Push changes to main branch
-git add .
-git commit -m "Fix SEO issues: dynamic sitemap generation and correct dates"
-git push origin feature/seo-google-indexing-fixes
-
-# On server (andrew@192.168.178.44):
-cd /var/www/andrew/andrewhermann
-git pull origin main
-npm install
-./start-servers.sh  # Restart backend with new endpoints
-```
-
-### 2. Initial Sitemap Generation
-```bash
-# On server, generate sitemap with current blog posts:
+# Generate the sitemap from local posts
 npm run seo:sitemap
 
 # Or manually:
 node scripts/regenerate-sitemap.js
 ```
 
-### 3. Verify Sitemap
+### 2. Verify Sitemap
 ```bash
 # Check sitemap content:
 curl https://andrew.cloudhopper.ch/sitemap.xml

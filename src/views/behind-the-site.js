@@ -196,40 +196,15 @@ const BehindTheSite = () => {
               }}>
                 <p style={{ fontSize: 'var(--font-size-lg)', fontWeight: '600', margin: 0 }}>
                   <strong>The most unusual part:</strong><br />
-                  It is physically hosted from my home network.
+                  I host the site myself on hardware I already own.
                 </p>
               </div>
             </div>
           </div>
 
           <div className="section-card" style={{ borderLeft: '3px solid var(--color-primary)' }}>
-            <h2 style={{ marginBottom: 'var(--space-lg)' }}>The 20-Year-Old Workstation Keeping the Lights On</h2>
-
-            <div style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 'var(--space-md)',
-              marginBottom: 'var(--space-xl)'
-            }}>
-              <div style={{ padding: 'var(--space-md)', backgroundColor: 'var(--color-background)', borderRadius: 'var(--border-radius-lg)', flex: '1 1 180px' }}>
-                <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-xs)' }}>Hardware</div>
-                <div style={{ fontWeight: '600' }}>2005 IBM IntelliStation Z Pro</div>
-              </div>
-              <div style={{ padding: 'var(--space-md)', backgroundColor: 'var(--color-background)', borderRadius: 'var(--border-radius-lg)', flex: '1 1 180px' }}>
-                <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-xs)' }}>Processor</div>
-                <div style={{ fontWeight: '600' }}>Intel Core 2 Quad @ 2.66GHz</div>
-              </div>
-              <div style={{ padding: 'var(--space-md)', backgroundColor: 'var(--color-background)', borderRadius: 'var(--border-radius-lg)', flex: '1 1 180px' }}>
-                <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-xs)' }}>Age</div>
-                <div style={{ fontWeight: '600' }}>Older than the iPhone</div>
-              </div>
-            </div>
-
-            <h3 style={{ fontSize: 'var(--font-size-xl)', fontWeight: '600', marginBottom: 'var(--space-md)', color: 'var(--color-secondary)' }}>Why?</h3>
-            <p>Because it works. Because it is elegant in its simplicity. And because the idea of &quot;modern&quot; is too often confused with &quot;new.&quot;</p>
-            <p style={{ fontStyle: 'italic', fontSize: 'var(--font-size-lg)', lineHeight: '1.6', marginTop: 'var(--space-lg)' }}>
-              With intentional design, robust systems do not need hyperscale hardware or cloud dependency. They need clarity.
-            </p>
+            <h2 style={{ marginBottom: 'var(--space-lg)' }}>Why I Reuse Hardware</h2>
+            <p>A lightweight site lets me keep an older computer in service. I can publish new work and maintain the site without replacing hardware that still meets its needs.</p>
           </div>
 
           <div className="section-card">

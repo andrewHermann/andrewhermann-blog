@@ -98,6 +98,5 @@ nohup.out
 .gstack/
 
 # Local server maintenance runtime
-ops/hermannshub/.runtime/
-
-ops/hermannshub/__pycache__/
+ops/**/.runtime/
+ops/**/__pycache__/
