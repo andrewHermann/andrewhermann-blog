@@ -6,7 +6,7 @@
 - The standard sequence is: open a feature branch → make changes → commit → push → wait for instruction to deploy.
 - Before starting any work, check if a feature branch is already open for the current task. If not, create one from `main`.
 - "Push to git" and "deploy" are two separate steps. Do not combine them unless explicitly asked.
-- When asked to deploy, merge the feature branch to `main` first, then follow the private release guide.
+- Follow the private deployment guide only when the owner explicitly requests a release.
 
 ---
 
@@ -24,10 +24,7 @@ Start the full dev environment (frontend + backend) with:
 ```bash
 npm run dev
 ```
-This command:
-1. Uses a local development database
-2. Starts the Express backend on port `3001`
-3. Starts the React frontend via Craco on port `3000`
+Use local test data. Set `BACKEND_PORT=3001` in your local environment and supply a development session secret and admin password. The command starts Express and the React development server together. It never downloads a production database.
 
 The React dev server proxies API requests to `http://localhost:3001` (set in `package.json`).
 
@@ -68,7 +65,7 @@ npm run seo:sitemap    # Regenerate sitemap
 - **CORS** — whitelist only: `localhost:3000`, `localhost:5000`, `ADMIN_SERVER_IP:5000`, `andrew.cloudhopper.ch`
 - **Admin access** — restricted to LAN IP defined in `ADMIN_SERVER_IP`
 - **Sessions** — persisted in SQLite (`backend/sessions.db`), also gitignored
-- **`trust proxy`** — set so `req.secure` reflects HTTPS correctly behind a trusted proxy
+- **`trust proxy`** — preserve the loopback trust boundary when handling forwarded headers.
 - **Never expose**, log, or suggest changes to auth logic, session config, rate limits, or CORS without explicit instruction
 - **Database files** (`*.db`, `*.sqlite`, `*.sqlite3`) are gitignored — never commit them
 
@@ -76,7 +73,7 @@ npm run seo:sitemap    # Regenerate sitemap
 
 ## Deployment
 
-Follow the private release guide.
+Keep hostnames, account names, service definitions, access instructions and release commands in the private operations repository. Public CI builds and tests the project. A merge does not deploy it.
 
 ---
 

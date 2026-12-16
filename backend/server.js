@@ -40,11 +40,11 @@ const UAParser = require('ua-parser-js');
 const app = express();
 const PORT = process.env.PORT || process.env.BACKEND_PORT || 5001;
 
-// Trust forwarded protocol headers only from loopback.
+// Accept forwarded protocol headers only from a trusted loopback peer.
 app.set('trust proxy', 'loopback');
 
-// Client IP resolution.
-// Only trust client address headers from a validated loopback proxy.
+// Only trust the client IP header when the loopback proxy validates its origin
+// and overwrites untrusted values. Use the socket address for all other peers.
 const LOOPBACK_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const stripV4Mapped = (ip) => (ip.startsWith('::ffff:') && net.isIPv4(ip.slice(7)) ? ip.slice(7) : ip);
 
@@ -1000,7 +1000,7 @@ function classifyTraffic(ua, secFetchSite, secFetchMode, isHosting, viaCdn) {
   if (SCANNER_PATTERNS.some(p => uaLower.includes(p))) return 'scanner';
   if (CRAWLER_PATTERNS.some(p => uaLower.includes(p))) return 'crawler';
 
-  // Sec-Fetch headers are sometimes stripped by intermediaries.
+  // An intermediary may strip Sec-Fetch headers.
   // Only use their absence as a suspicious signal on direct (non-CDN) connections.
   if (!viaCdn && !secFetchSite && !secFetchMode) return 'suspicious';
 
