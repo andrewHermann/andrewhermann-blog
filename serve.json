@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "!**/*.{js,mjs,css,map,json,ico,png,jpg,jpeg,gif,svg,webp,avif,woff,woff2,ttf,eot,otf,txt,xml,webmanifest,pdf,mp4,webm,glb,gltf}",
+      "destination": "/index.html"
+    }
+  ]
+}
