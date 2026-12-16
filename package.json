@@ -16,7 +16,7 @@
     "express": "^5.3.0",
     "express-rate-limit": "^7.5.0",
     "express-session": "^1.19.0",
-    "framer-motion": "^12.38.0",
+    "framer-motion": "^15.0.2",
     "prop-types": "15.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
