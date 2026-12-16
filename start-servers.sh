@@ -14,7 +14,7 @@ echo "Starting blog application servers..."
 # Kill any existing servers
 echo "Stopping existing servers..."
 pkill -f "node.*server.js" 2>/dev/null || true
-pkill -f "serve -s build" 2>/dev/null || true
+pkill -f "serve build -l 5000" 2>/dev/null || true
 
 # Start backend server
 echo "Starting backend server on port ${PORT:-${BACKEND_PORT:-5001}}..."
@@ -45,4 +45,4 @@ echo ""
 echo "Admin credentials configured via environment variables"
 echo ""
 echo ""
-echo "To stop the servers, run: pkill -f \"node.*server.js\" && pkill -f \"serve -s build\""
+echo "To stop the servers, run: pkill -f \"node.*server.js\" && pkill -f \"serve build -l 5000\""
