@@ -105,9 +105,13 @@ const publicLimiter = rateLimit({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Local dev origins only when explicitly running in development/test. Production on the hub
+// runs with NODE_ENV unset, so a "not production" check would keep them (pentest N-46).
+const devOrigins = ['development', 'test'].includes(process.env.NODE_ENV)
+  ? ['http://localhost:3000', 'http://localhost:5000']
+  : [];
 const allowedOrigins = [
-  'http://localhost:3000',
-  'http://localhost:5000',
+  ...devOrigins,
   ...(process.env.ADMIN_SERVER_IP
     ? [`http://${process.env.ADMIN_SERVER_IP}:5000`]
     : []),
